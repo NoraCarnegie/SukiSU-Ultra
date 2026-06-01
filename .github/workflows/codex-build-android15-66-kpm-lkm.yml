@@ -1,0 +1,29 @@
+name: Codex Build Android15 6.6 KPM LKM
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/ylarod/ddk-min:android15-6.6-20260313
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build KPM LKM
+        run: |
+          set -eux
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cd kernel
+          CONFIG_KSU=m CONFIG_KPM=y CC=clang make -j"$(nproc)"
+          cp kernelsu.ko "$GITHUB_WORKSPACE/android15-6.6-kpm-kernelsu.ko"
+          llvm-strip -d "$GITHUB_WORKSPACE/android15-6.6-kpm-kernelsu.ko"
+          grep -a 'vermagic=' "$GITHUB_WORKSPACE/android15-6.6-kpm-kernelsu.ko" || true
+          grep -a 'sukisu_kpm' "$GITHUB_WORKSPACE/android15-6.6-kpm-kernelsu.ko" || true
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android15-6.6-kpm-lkm
+          path: android15-6.6-kpm-kernelsu.ko
