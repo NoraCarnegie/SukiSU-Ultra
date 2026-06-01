@@ -17,6 +17,15 @@ jobs:
           set -eux
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           cd kernel
+          sed -i '/^obj-$(CONFIG_KPM) += kpm\//d' Kbuild
+          cat >> Kbuild <<'EOF'
+
+          ifeq ($(CONFIG_KPM), y)
+          kernelsu-objs += kpm/compact.o
+          kernelsu-objs += kpm/kpm.o
+          kernelsu-objs += kpm/super_access.o
+          endif
+          EOF
           CONFIG_KSU=m CONFIG_KPM=y CC=clang make -j"$(nproc)"
           cp kernelsu.ko "$GITHUB_WORKSPACE/android15-6.6-kpm-kernelsu.ko"
           llvm-strip -d "$GITHUB_WORKSPACE/android15-6.6-kpm-kernelsu.ko"
